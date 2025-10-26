@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Downsizer</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #FF8C00; /* Premium orange */
+      font-family: "Poppins", Arial, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+      width: 340px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      background-color: #fff;
+      color: #FF8C00;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 10px;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background-color: #ffe0b2;
+    }
+
+    img {
+      max-width: 100%;
+      max-height: 250px;
+      margin: 10px 0;
+      border-radius: 10px;
+      display: none;
+    }
+
+    #downloadBtn {
+      display: none;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    select, input[type="number"] {
+      margin-top: 5px;
+      padding: 6px;
+      border-radius: 5px;
+      border: none;
+      font-size: 15px;
+      color: #FF8C00;
+      font-weight: bold;
+      width: 90%;
+      text-align: center;
+    }
+
+    .manual-size {
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .manual-size input {
+      width: 48%;
+    }
+  </style>
+</head>
+<body>
+  <h1>📸 Photo Downsizer</h1>
+  <div class="container">
+    <input type="file" id="uploadInput" accept="image/*">
+    <button class="btn" id="uploadBtn">📤 Upload Photo</button>
+
+    <label for="sizeSelect">Resize by Percentage:</label>
+    <select id="sizeSelect">
+      <option value="1.0">100% (Original Size)</option>
+      <option value="0.75">75% of Original</option>
+      <option value="0.5" selected>50% of Original</option>
+      <option value="0.25">25% of Original</option>
+      <option value="0.1">10% of Original</option>
+    </select>
+
+    <label>Or Enter Custom Size (px):</label>
+    <div class="manual-size">
+      <input type="number" id="customWidth" placeholder="Width (px)">
+      <input type="number" id="customHeight" placeholder="Height (px)">
+    </div>
+
+    <img id="preview" alt="Preview">
+    <button class="btn" id="downloadBtn">📥 Download Downsized Photo</button>
+  </div>
+
+  <script>
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadInput = document.getElementById('uploadInput');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const preview = document.getElementById('preview');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const customWidth = document.getElementById('customWidth');
+    const customHeight = document.getElementById('customHeight');
+
+    let downsizedBlob = null;
+
+    // Click upload opens file picker
+    uploadBtn.addEventListener('click', () => uploadInput.click());
+
+    // Handle file upload
+    uploadInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = () => {
+          // Get manual or percentage size
+          let width = parseInt(customWidth.value);
+          let height = parseInt(customHeight.value);
+          const scale = parseFloat(sizeSelect.value);
+
+          // If manual size not provided, use scale
+          if (!width || !height) {
+            width = img.width * scale;
+            height = img.height * scale;
+          }
+
+          // Create canvas
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = width;
+          canvas.height = height;
+
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // Convert to JPEG
+          canvas.toBlob(
+            (blob) => {
+              downsizedBlob = blob;
+              preview.src = URL.createObjectURL(blob);
+              preview.style.display = 'block';
+              downloadBtn.style.display = 'inline-block';
+            },
+            'image/jpeg',
+            0.8
+          );
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Download downsized image
+    downloadBtn.addEventListener('click', () => {
+      if (!downsizedBlob) return;
+      const url = URL.createObjectURL(downsizedBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'downsized-photo.jpg';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
